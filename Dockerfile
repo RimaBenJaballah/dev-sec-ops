@@ -8,12 +8,21 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+# Install the latest Debian security fixes (the base image can be a few days behind)
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/*
+
 # A normal user with no admin rights runs the app (not root)
 RUN useradd --system --uid 10001 --no-create-home appuser
 
 # Install the libraries first, so Docker can reuse this layer when only the code changes
+# Then remove pip: the app doesn't need it to run, and pip carries its own
+# old copies of libraries (urllib3, msgpack...) that Trivy flags
 COPY requirements.txt .
-RUN pip install -r requirements.txt
+RUN pip install -r requirements.txt \
+    && pip uninstall -y pip \
+    && rm -rf /usr/local/lib/python3.14/ensurepip
 
 # Copy only the app code (no tests, no .git, no secrets)
 COPY app.py .
