@@ -15,6 +15,9 @@ SECURITY_HEADERS = {
     "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'; form-action 'none'",  # load nothing
     "Referrer-Policy": "no-referrer",  # don't leak our URLs to other sites
     "Cache-Control": "no-store",  # don't keep copies of our data
+    "Cross-Origin-Resource-Policy": "same-origin",  # other sites can't load our answers
+    "Cross-Origin-Opener-Policy": "same-origin",  # isolate us from other windows
+    "Cross-Origin-Embedder-Policy": "require-corp",  # isolate us from other sites' files
 }
 
 
