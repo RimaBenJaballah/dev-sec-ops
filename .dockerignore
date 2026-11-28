@@ -1,0 +1,5 @@
+# Send NOTHING to the Docker build by default...
+*
+# ...except the 2 files the image needs
+!app.py
+!requirements.txt

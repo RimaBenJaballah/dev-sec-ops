@@ -6,27 +6,38 @@ on:
   pull_request:
     branches: [main]
 
+# S14 - Minimum permissions: the robot can only READ the repo by default
+permissions:
+  contents: read
+
 env:
   IMAGE: todo-api
 
 jobs:
   pipeline:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read          # read the code
+      security-events: write  # send reports to the Security tab
+      pull-requests: read     # Gitleaks reads the commits of a PR
 
+    # S13 - Every action is pinned to a commit SHA (an ID that can never be moved).
+    # The comment shows the version. Dependabot updates both.
     steps:
       # ============ Stage 1: code checks ============
       - name: Checkout (full history)
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
       - name: "S2 - Gitleaks: look for secrets"
-        uses: gitleaks/gitleaks-action@v3.0.0
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: false
 
       - name: Set up Python 3.14
-        uses: actions/setup-python@v7.1.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
           cache: pip
@@ -37,23 +48,52 @@ jobs:
       - name: Install libraries
         run: pip install -r requirements.txt -r requirements-dev.txt
 
+      - name: "S3 - pip-audit: libraries with known vulnerabilities"
+        run: pip-audit -r requirements.txt
+
+      - name: "S4 - Bandit: risky Python code"
+        run: |
+          bandit -r app.py -f sarif -o bandit.sarif --exit-zero
+          bandit -r app.py
+
       - name: "S5 - Tests + coverage"
         run: pytest --cov=app --cov-report=xml --cov-report=term
 
       - name: "S6 - SonarCloud + Quality Gate"
-        uses: SonarSource/sonarqube-scan-action@v8.5.1
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
       # ============ Stage 2: container checks ============
+      - name: "S7 - Hadolint: Dockerfile habits"
+        uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
+        with:
+          dockerfile: Dockerfile
+          format: sarif
+          output-file: hadolint.sarif
+          failure-threshold: warning
+
+      - name: "S8 - Trivy config: Dockerfile security rules"
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: config
+          scan-ref: .
+          format: sarif
+          output: trivy-config.sarif
+          exit-code: "1"
+          severity: CRITICAL,HIGH
+
       - name: Build the image once
         run: docker build -t "$IMAGE:$GITHUB_SHA" .
 
       - name: "S9 - Trivy: scan the image"
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
+          skip-setup-trivy: true
           image-ref: ${{ env.IMAGE }}:${{ github.sha }}
-          format: table
+          format: sarif
+          output: trivy-image.sarif
+          limit-severities-for-sarif: true
           exit-code: "1"
           ignore-unfixed: true
           severity: CRITICAL,HIGH
@@ -79,10 +119,41 @@ jobs:
         if: always()
         run: docker rm -f app || true
 
+      # ============ Reports: send every scan to the GitHub Security tab ============
+      # "always()" = upload even if a scan failed, so you can see why.
+      # Each upload needs its own "category" (name), or GitHub rejects it.
+      - name: Upload Bandit report
+        if: always() && hashFiles('bandit.sarif') != ''
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: bandit.sarif
+          category: bandit
+
+      - name: Upload Hadolint report
+        if: always() && hashFiles('hadolint.sarif') != ''
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: hadolint.sarif
+          category: hadolint
+
+      - name: Upload Trivy config report
+        if: always() && hashFiles('trivy-config.sarif') != ''
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: trivy-config.sarif
+          category: trivy-config
+
+      - name: Upload Trivy image report
+        if: always() && hashFiles('trivy-image.sarif') != ''
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: trivy-image.sarif
+          category: trivy-image
+
       # ============ Stage 4: publish (push to main only) ============
       - name: "S12 - Log in to Docker Hub"
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: docker/login-action@v4.8.0
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}

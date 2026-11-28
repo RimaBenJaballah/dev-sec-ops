@@ -13,7 +13,8 @@ RUN apt-get update \
     && apt-get upgrade -y \
     && rm -rf /var/lib/apt/lists/*
 
-# A normal user with no admin rights runs the app (not root)
+# A normal user with no admin rights runs the app (not root).
+# We switch to it by number (10001) below, so any system can check it is not root
 RUN useradd --system --uid 10001 --no-create-home appuser
 
 # Install the libraries first, so Docker can reuse this layer when only the code changes
@@ -27,7 +28,7 @@ RUN pip install -r requirements.txt \
 # Copy only the app code (no tests, no .git, no secrets)
 COPY app.py .
 
-USER appuser
+USER 10001
 
 EXPOSE 8000
 

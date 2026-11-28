@@ -1,0 +1,15 @@
+# Python junk
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Test and scan reports (made by the pipeline, never committed)
+.coverage
+coverage.xml
+.pytest_cache/
+*.sarif
+
+# Secrets and big files must never reach GitHub
+.env
+*.exe

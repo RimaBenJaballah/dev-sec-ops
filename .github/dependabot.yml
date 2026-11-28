@@ -1,0 +1,15 @@
+# Dependabot opens a pull request when a new version exists
+version: 2
+updates:
+  - package-ecosystem: pip            # requirements.txt files
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions # actions in ci.yml (also updates the pinned SHAs)
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker         # FROM line in the Dockerfile
+    directory: /
+    schedule:
+      interval: weekly
