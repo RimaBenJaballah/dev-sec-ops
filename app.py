@@ -4,10 +4,37 @@ from itertools import count
 from threading import Lock
 
 from flask import Flask, jsonify, request
+from werkzeug.exceptions import HTTPException
+from prometheus_client import CollectorRegistry
+from prometheus_flask_exporter import PrometheusMetrics
+
+# Security headers added to EVERY answer (S18). They tell the browser:
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",  # trust our Content-Type, don't guess
+    "X-Frame-Options": "DENY",  # never show us inside another site
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'; form-action 'none'",  # load nothing
+    "Referrer-Policy": "no-referrer",  # don't leak our URLs to other sites
+    "Cache-Control": "no-store",  # don't keep copies of our data
+}
 
 
 def create_app():
     app = Flask(__name__)
+
+    # Monitoring (S19): adds /metrics for Prometheus (request counts, response times).
+    # Each app gets its own registry, so tests can create many apps.
+    PrometheusMetrics(app, registry=CollectorRegistry())
+
+    # Errors Flask creates itself (unknown URL, wrong method...) answer in JSON too,
+    # not in HTML: an API should always answer in the same format.
+    @app.errorhandler(HTTPException)
+    def json_error(error):
+        return jsonify(error=error.name.lower()), error.code
+
+    @app.after_request
+    def add_security_headers(response):
+        response.headers.update(SECURITY_HEADERS)
+        return response
 
     # Tasks live in memory: simple on purpose, the lab is about the pipeline.
     tasks = {}
@@ -62,7 +89,7 @@ def create_app():
             task = tasks.pop(task_id, None)
         if task is None:
             return jsonify(error="task not found"), 404
-        return "", 204
+        return app.response_class(status=204, mimetype="application/json")
 
     return app
 

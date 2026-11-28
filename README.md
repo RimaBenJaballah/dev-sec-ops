@@ -20,5 +20,17 @@ pytest --cov=app
 gunicorn --bind 127.0.0.1:8000 --no-control-socket app:app
 ```
 
-## Pipeline (phase 1)
-Gitleaks -> tests + coverage -> SonarCloud (Quality Gate) -> Docker build (once) -> Trivy -> smoke test -> push to Docker Hub (main only)
+## Pipeline
+Gitleaks -> pip-audit -> Bandit -> tests + coverage -> SonarCloud (Quality Gate) -> Hadolint -> Trivy config
+-> Docker build (once) -> Trivy image -> smoke test -> ZAP API scan -> reports to the Security tab
+-> push to Docker Hub (main only)
+
+## Monitoring (on your PC only)
+```bash
+cd monitoring
+cp .env.example .env        # then put your own Grafana password in .env
+docker compose up -d --build
+```
+- App: http://localhost:8000/health
+- Prometheus: http://localhost:9090 (Status -> Targets: todo-api should be UP)
+- Grafana: http://localhost:3001 (user admin, password from .env) -> Dashboards -> DevSecOps lab -> To-do API

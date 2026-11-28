@@ -116,6 +116,16 @@ jobs:
           docker logs app
           exit 1
 
+      - name: "S11 - ZAP API scan: attack the running app"
+        uses: zaproxy/action-api-scan@5158fe4d9d8fcc75ea204db81317cce7f9e5453d # v0.10.0
+        with:
+          docker_name: zaproxy/zap-stable:2.17.0   # exact ZAP version
+          target: openapi.yaml                     # the list of our URLs to attack
+          format: openapi
+          fail_action: true                        # any alert = pipeline stops
+          allow_issue_writing: false               # don't open GitHub issues (report = artifact)
+          artifact_name: zap-report
+
       - name: Stop the container
         if: always()
         run: docker rm -f app || true

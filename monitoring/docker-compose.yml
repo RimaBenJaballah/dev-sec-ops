@@ -1,0 +1,31 @@
+# Monitoring stack (S19). It runs ONLY on your PC, never in the pipeline.
+# Start:  cd monitoring  ->  copy .env.example to .env and set a password  ->  docker compose up -d --build
+services:
+  app:
+    build: ..                         # builds the same Dockerfile as the pipeline
+    ports:
+      - "127.0.0.1:8000:8000"         # 127.0.0.1 = reachable from your PC only, not your network
+
+  prometheus:
+    image: prom/prometheus:v3.16.0    # exact version, never "latest"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro   # ro = read-only
+    ports:
+      - "127.0.0.1:9090:9090"
+    depends_on:
+      - app
+
+  grafana:
+    image: grafana/grafana:13.3.2
+    env_file: .env                    # the admin password lives here, NOT in this file
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"     # nobody can create an account
+      GF_AUTH_ANONYMOUS_ENABLED: "false"  # nobody can look without logging in
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:3001:3000"         # open http://localhost:3001
+    depends_on:
+      - prometheus

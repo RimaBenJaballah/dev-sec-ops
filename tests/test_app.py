@@ -58,3 +58,29 @@ def test_unknown_task_returns_404(client, method, url):
     response = getattr(client, method)(url)
     assert response.status_code == 404
     assert response.get_json() == {"error": "task not found"}
+
+
+def test_security_headers_on_every_answer(client):
+    for response in (client.get("/health"), client.get("/tasks/99")):
+        assert response.headers["X-Content-Type-Options"] == "nosniff"
+        assert response.headers["X-Frame-Options"] == "DENY"
+        assert "default-src 'none'" in response.headers["Content-Security-Policy"]
+
+
+def test_metrics_endpoint(client):
+    client.get("/health")
+    response = client.get("/metrics")
+    assert response.status_code == 200
+    assert b"flask_http_request_total" in response.data
+
+
+def test_unknown_url_answers_in_json(client):
+    response = client.get("/does-not-exist")
+    assert response.status_code == 404
+    assert response.get_json() == {"error": "not found"}
+
+
+def test_wrong_method_answers_in_json(client):
+    response = client.put("/tasks")
+    assert response.status_code == 405
+    assert response.is_json

@@ -13,3 +13,8 @@ coverage.xml
 # Secrets and big files must never reach GitHub
 .env
 *.exe
+
+# ZAP reports (made by the pipeline)
+report_*.json
+report_*.md
+report_*.html

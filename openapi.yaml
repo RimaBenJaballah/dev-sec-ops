@@ -1,0 +1,53 @@
+# Description of the API (OpenAPI 3). ZAP reads it to know which URLs to attack.
+openapi: 3.0.3
+info:
+  title: To-do API
+  version: "1.0"
+servers:
+  - url: http://localhost:8000
+paths:
+  /health:
+    get:
+      summary: Says the app is alive
+      responses:
+        "200": { description: OK }
+  /tasks:
+    get:
+      summary: List all tasks
+      responses:
+        "200": { description: List of tasks }
+    post:
+      summary: Add a task
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title: { type: string, example: Study ZAP }
+      responses:
+        "201": { description: Task created }
+        "400": { description: Missing or bad title }
+  /tasks/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, example: 1 } }
+    get:
+      summary: Show one task
+      responses:
+        "200": { description: The task }
+        "404": { description: Task not found }
+    delete:
+      summary: Delete a task
+      responses:
+        "204": { description: Deleted }
+        "404": { description: Task not found }
+  /tasks/{id}/done:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, example: 1 } }
+    patch:
+      summary: Mark a task as done
+      responses:
+        "200": { description: The updated task }
+        "404": { description: Task not found }
