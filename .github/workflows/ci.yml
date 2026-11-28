@@ -80,6 +80,7 @@ jobs:
           scan-ref: .
           format: sarif
           output: trivy-config.sarif
+          limit-severities-for-sarif: true
           exit-code: "1"
           severity: CRITICAL,HIGH
 
