@@ -24,7 +24,7 @@ jobs:
     # S13 - Every action is pinned to a commit SHA (an ID that can never be moved).
     # The comment shows the version. Dependabot updates both.
     steps:
-      # ============ Stage 1: code checks ============
+      # Stage 1: code checks
       - name: Checkout (full history)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -64,7 +64,7 @@ jobs:
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
-      # ============ Stage 2: container checks ============
+      # Stage 2: container checks
       - name: "S7 - Hadolint: Dockerfile habits"
         uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
         with:
@@ -99,7 +99,7 @@ jobs:
           ignore-unfixed: true
           severity: CRITICAL,HIGH
 
-      # ============ Stage 3: run the container ============
+      # Stage 3: run the container
       - name: Start the container
         run: docker run -d --name app -p 8000:8000 "$IMAGE:$GITHUB_SHA"
 
@@ -130,7 +130,7 @@ jobs:
         if: always()
         run: docker rm -f app || true
 
-      # ============ Reports: send every scan to the GitHub Security tab ============
+      # Reports: send every scan to the GitHub Security tab
       # "always()" = upload even if a scan failed, so you can see why.
       # Each upload needs its own "category" (name), or GitHub rejects it.
       - name: Upload Bandit report
@@ -161,7 +161,7 @@ jobs:
           sarif_file: trivy-image.sarif
           category: trivy-image
 
-      # ============ Stage 4: publish (push to main only) ============
+      # Stage 4: publish (push to main only)
       - name: "S12 - Log in to Docker Hub"
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
