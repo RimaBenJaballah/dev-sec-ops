@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # Lets you start the pipeline by hand: Actions tab > CI > "Run workflow"
+  workflow_dispatch:
 
 # S14 - Minimum permissions: the robot can only READ the repo by default
 permissions:
