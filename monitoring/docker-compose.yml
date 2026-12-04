@@ -29,7 +29,3 @@ services:
       - "127.0.0.1:3001:3000"         # open http://localhost:3001
     depends_on:
       - prometheus
-
-      #ldfknvlsdfgit 
-
-     # ldfknvlsdfgitldfknvlsdfgitldfknvlsdfgitldfknvlsdfgit
