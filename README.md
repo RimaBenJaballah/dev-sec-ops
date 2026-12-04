@@ -41,9 +41,9 @@ flowchart LR
 Orange boxes are gates: if one of them finds a problem, the run stops there.
 
 ```mermaid
-flowchart TB
+flowchart LR
     subgraph S1["1 · Code checks"]
-        direction LR
+        direction TB
         A1["Checkout<br/>full git history"] --> A2["Gitleaks<br/>secret scan"]
         A2 --> A3["Setup Python 3.14<br/>+ install libs"]
         A3 --> A4["pip-audit<br/>library CVEs"]
@@ -53,30 +53,30 @@ flowchart TB
     end
 
     subgraph S2["2 · Container checks"]
-        direction LR
+        direction TB
         B1["Hadolint<br/>Dockerfile lint"] --> B2["Trivy config<br/>Dockerfile rules"]
         B2 --> B3["Docker build<br/>once, tag :sha"]
         B3 --> B4["Trivy image<br/>fixable HIGH/CRITICAL"]
     end
 
     subgraph S3["3 · Run and attack"]
-        direction LR
+        direction TB
         C1["Run container<br/>port 8000"] --> C2["Smoke test<br/>curl --fail /health"]
         C2 --> C3["ZAP API scan<br/>attacks openapi.yaml"]
         C3 --> C4["Stop container<br/>always runs"]
     end
 
     subgraph S4["4 · Report and publish"]
-        direction LR
-        D1["Upload SARIF<br/>4 reports, always"] --> D2{"Push to main?"}
+        direction TB
+        D1["Upload SARIF<br/>4 reports, always"] --> SEC[("GitHub<br/>Security tab")]
+        D1 --> D2{"Push to<br/>main?"}
         D2 -- yes --> D3["Docker login<br/>token from Secrets"]
         D3 --> D4["Docker push<br/>:sha and :latest"]
-        D2 -- "no (PR)" --> D5["Nothing published"]
+        D4 --> HUB[("Docker Hub<br/>todo-api")]
+        D2 -- "no (PR)" --> D5["Nothing<br/>published"]
     end
 
     S1 --> S2 --> S3 --> S4
-    D1 -.-> SEC[("GitHub Security tab")]
-    D4 -.-> HUB[("Docker Hub<br/>todo-api image")]
 
     classDef step fill:#f4f3f0,stroke:#999,color:#222
     classDef gate fill:#fbece6,stroke:#d9825b,color:#222
@@ -86,6 +86,10 @@ flowchart TB
     class A2,A4,A5,A6,A7,B1,B2,B4,C2,C3 gate
     class D3 secret
     class D1,D4,SEC,HUB out
+    style S1 fill:#ffffff,stroke:#bbb,color:#222
+    style S2 fill:#ffffff,stroke:#bbb,color:#222
+    style S3 fill:#ffffff,stroke:#bbb,color:#222
+    style S4 fill:#ffffff,stroke:#bbb,color:#222
 ```
 
 | Stage | Step | Tool | What it catches |
